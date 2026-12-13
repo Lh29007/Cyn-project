@@ -39,12 +39,12 @@ The backend runs directly in Termux. No proot, Docker, Node.js or desktop enviro
 pkg install python clang cmake git ffmpeg
 git clone https://github.com/Lh29007/Cyn-project.git
 cd Cyn-project
+cp .env.example .env
 bash scripts/install-whisper-termux.sh
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-cp .env.example .env
 nano .env
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
