@@ -33,9 +33,9 @@ If PowerShell blocks activation, use the venv interpreter directly:
 
 ## Install on Android / Termux
 
-The backend runs directly in Termux. No proot, Docker, Node.js or desktop environment is required. Install the precompiled local speech engine and its multilingual Tiny Q5_1 model first. No C/C++ compilation is required. This prebuilt binary requires 64-bit ARM Android (arm64-v8a):
+The backend runs directly in Termux. No proot, Docker, Node.js or desktop environment is required. Install the precompiled local speech engine and its multilingual Tiny Q5_1 model first. No C/C++ compilation is required. This prebuilt binary requires 64-bit ARM Android (arm64-v8a).
 
-```sh
+\`\`\`sh
 pkg install python git curl ffmpeg
 git clone https://github.com/Lh29007/Cyn-project.git
 cd Cyn-project
@@ -43,19 +43,20 @@ cp .env.example .env
 bash scripts/install-whisper-termux.sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 nano .env
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
-```
+\`\`\`
 
-Open `http://127.0.0.1:8000` in the Android browser. Keep the server running in Termux while using the interface. Use `Ctrl+C` to stop it. The optional Uvicorn performance extras are intentionally not required on Android.
+**Why the Pydantic pin?** Termux may not have a compatible prebuilt wheel for Pydantic v2's Rust-based pydantic-core. This project pins Pydantic v1 and a compatible FastAPI range to avoid that Rust build step. The request models use Pydantic v1-compatible validation.
+
+Open http://127.0.0.1:8000 in the Android browser. Keep the server running in Termux while using the interface. Use Ctrl+C to stop it. The optional Uvicorn performance extras are intentionally not required on Android.
 
 **Termux notes:** use a recent Termux build from F-Droid or GitHub. Grant microphone permission to the browser. The browser records only after you tap Micro. Audio is converted with FFmpeg and transcribed locally by whisper.cpp. No ASR account, API key or internet connection is needed after installation and model download.
 
 ## Install on Linux / macOS
 
-Install FFmpeg and a prebuilt whisper.cpp executable for your platform, then download a multilingual model into the `models` directory. No universal prebuilt Termux binary is supplied for 32-bit ARM. Set `WHISPER_CPP_PATH` and `WHISPER_MODEL_PATH` in `.env` if the defaults do not match your installation.
+Install FFmpeg and a prebuilt whisper.cpp executable for your platform, then download a multilingual model into the models directory. No universal prebuilt Termux binary is supplied for 32-bit ARM. Set WHISPER_CPP_PATH and WHISPER_MODEL_PATH in .env if the defaults do not match your installation.
 
     python3 -m venv .venv
     source .venv/bin/activate
