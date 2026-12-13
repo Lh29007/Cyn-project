@@ -35,7 +35,6 @@ If PowerShell blocks activation, use the venv interpreter directly:
 The backend runs directly in Termux. No proot, Docker, Node.js or desktop environment is required.
 
 ```sh
-pkg update && pkg upgrade
 pkg install python
 python -m venv .venv
 source .venv/bin/activate
