@@ -16,8 +16,14 @@ cmake --build "$SRC/build" --config Release -j2
 if [ ! -f "$MODEL_DIR/ggml-tiny-q5_1.bin" ]; then
   bash "$SRC/models/download-ggml-model.sh" tiny-q5_1 "$MODEL_DIR"
 fi
-printf "\nInstallation complete. Add these lines to %s/.env:\n\n" "$ROOT"
-printf "WHISPER_CPP_PATH=%s\n" "$SRC/build/bin/whisper-cli"
-printf "WHISPER_MODEL_PATH=%s\n" "$MODEL_DIR/ggml-tiny-q5_1.bin"
+ENV_FILE="$ROOT/.env"
+if [ -f "$ENV_FILE" ]; then
+  sed -i '/^WHISPER_CPP_PATH=/d; /^WHISPER_MODEL_PATH=/d' "$ENV_FILE"
+  printf "\nWHISPER_CPP_PATH=%s\nWHISPER_MODEL_PATH=%s\n" "$SRC/build/bin/whisper-cli" "$MODEL_DIR/ggml-tiny-q5_1.bin" >> "$ENV_FILE"
+  echo "Whisper paths saved in .env."
+else
+  echo "No .env file yet. Copy .env.example to .env, then add these lines:"
+  printf "WHISPER_CPP_PATH=%s\nWHISPER_MODEL_PATH=%s\n" "$SRC/build/bin/whisper-cli" "$MODEL_DIR/ggml-tiny-q5_1.bin"
+fi
 echo "FFmpeg must be installed (pkg install ffmpeg)."
 echo "Tiny Q5_1 is multilingual and detects French/English automatically."
