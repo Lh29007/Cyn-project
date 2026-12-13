@@ -33,10 +33,10 @@ If PowerShell blocks activation, use the venv interpreter directly:
 
 ## Install on Android / Termux
 
-The backend runs directly in Termux. No proot, Docker, Node.js or desktop environment is required. Install the local speech engine and its multilingual Tiny Q5_1 model first:
+The backend runs directly in Termux. No proot, Docker, Node.js or desktop environment is required. Install the precompiled local speech engine and its multilingual Tiny Q5_1 model first. No C/C++ compilation is required. This prebuilt binary requires 64-bit ARM Android (arm64-v8a):
 
 ```sh
-pkg install python clang cmake git ffmpeg
+pkg install python git curl ffmpeg
 git clone https://github.com/Lh29007/Cyn-project.git
 cd Cyn-project
 cp .env.example .env
@@ -55,7 +55,7 @@ Open `http://127.0.0.1:8000` in the Android browser. Keep the server running in 
 
 ## Install on Linux / macOS
 
-Install FFmpeg and build/install whisper.cpp, then download a multilingual model into the `models` directory. Set `WHISPER_CPP_PATH` and `WHISPER_MODEL_PATH` in `.env` if the defaults do not match your installation.
+Install FFmpeg and a prebuilt whisper.cpp executable for your platform, then download a multilingual model into the `models` directory. No universal prebuilt Termux binary is supplied for 32-bit ARM. Set `WHISPER_CPP_PATH` and `WHISPER_MODEL_PATH` in `.env` if the defaults do not match your installation.
 
     python3 -m venv .venv
     source .venv/bin/activate
@@ -88,6 +88,6 @@ To access the interface from another device on a trusted local network, bind to 
 
 - OpenRouter uses its OpenAI-compatible chat completions endpoint. The model can be changed without restarting the server.
 - Fish Audio TTS uses POST /v1/tts, the model header and optional reference_id.
-- Speech recognition runs locally through whisper.cpp. FFmpeg converts browser audio to 16 kHz mono WAV; whisper.cpp detects the spoken language automatically. Tiny Q5_1 is the lightweight default. A larger multilingual Base model can improve accuracy at the cost of RAM and speed.
+- Speech recognition runs locally through whisper.cpp. FFmpeg converts browser audio to 16 kHz mono WAV; whisper.cpp detects the spoken language automatically. Tiny Q5_1 is the lightweight default. A larger multilingual Base model can improve accuracy at the cost of RAM and speed. The included Termux installer downloads a third-party prebuilt ARM64 binary and does not compile source code. It will stop on 32-bit Termux rather than attempting a build.
 - Provider usage may incur charges or have free-tier limits. Check provider pricing and limits.
 - This is a minimal push-to-talk prototype, not an always-listening or wake-word assistant.
