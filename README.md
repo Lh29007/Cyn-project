@@ -4,7 +4,7 @@ A minimal cross-platform Python + web voice-assistant prototype: animated Cyn-in
 
 ## Features
 
-- Windows, Linux and macOS with Python 3.10+.
+- Windows, Linux, macOS and Android (Termux) with Python 3.10+.
 - FastAPI serves a local web interface.
 - Animated eyes: idle, listening, thinking, speaking and blink states.
 - OpenRouter chat completions; type a model ID or load model suggestions.
@@ -29,6 +29,26 @@ A minimal cross-platform Python + web voice-assistant prototype: animated Cyn-in
 If PowerShell blocks activation, use the venv interpreter directly:
 
     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+## Install on Android / Termux
+
+The backend runs directly in Termux. No proot, Docker, Node.js or desktop environment is required.
+
+```sh
+pkg update && pkg upgrade
+pkg install python
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp .env.example .env
+nano .env
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000` in the Android browser. Keep the server running in Termux while using the interface. Use `Ctrl+C` to stop it. The optional Uvicorn performance extras are intentionally not required on Android.
+
+**Termux notes:** use a recent Termux build from F-Droid or GitHub. Grant microphone permission to the browser. The browser records only after you tap Micro, and the recording is sent to Fish Audio for transcription. Speech recognition therefore requires an internet connection.
 
 ## Install on Linux / macOS
 
