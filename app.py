@@ -23,7 +23,7 @@ app = FastAPI(title="Cyn Project", version="0.1.0")
 
 
 class ChatRequest(BaseModel):
-    messages: list[dict[str, Any]] = Field(min_length=1)
+    messages: list[dict[str, Any]] = Field(min_items=1)
     model: str | None = None
     temperature: float = Field(default=0.8, ge=0.0, le=2.0)
     openrouter_api_key: str | None = None
@@ -193,5 +193,6 @@ async def transcribe(audio: UploadFile = File(...)):
         else:
             text, language = stdout.decode(errors="replace").strip(), None
         return {"text": text, "language": language, "engine": "whisper.cpp", "local": True}
+
 
 app.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="static")
