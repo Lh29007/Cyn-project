@@ -47,7 +47,7 @@ async def status():
     return {
         "openrouter_ready": bool(os.getenv("OPENROUTER_API_KEY", "").strip()),
         "fish_ready": bool(os.getenv("FISH_API_KEY", "").strip()),
-        "default_model": os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
+        "default_model": os.getenv("OPENROUTER_MODEL", "openrouter/free"),
     }
 
 
@@ -67,7 +67,7 @@ async def models(x_openrouter_key: str | None = Header(default=None, alias="X-Op
 
 @app.post("/api/chat")
 async def chat(body: ChatRequest):
-    model = (body.model or os.getenv("OPENROUTER_MODEL") or "openai/gpt-4o-mini").strip()
+    model = (body.model or os.getenv("OPENROUTER_MODEL") or "openrouter/free").strip()
     headers = {
         "Authorization": f"Bearer {env_key('OPENROUTER_API_KEY', body.openrouter_api_key)}",
         "Content-Type": "application/json",
