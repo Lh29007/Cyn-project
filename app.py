@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -22,15 +22,17 @@ class ChatRequest(BaseModel):
     messages: list[dict[str, Any]] = Field(min_length=1)
     model: str | None = None
     temperature: float = Field(default=0.8, ge=0.0, le=2.0)
+    openrouter_api_key: str | None = None
 
 
 class TTSRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     voice_id: str | None = None
+    fish_api_key: str | None = None
 
 
-def env_key(name: str) -> str:
-    value = os.getenv(name, "").strip()
+def env_key(name: str, supplied: str | None = None) -> str:
+    value = (supplied or os.getenv(name, "")).strip()
     if not value:
         raise HTTPException(503, f"{name} is missing. Configure your .env file.")
     return value
@@ -46,12 +48,12 @@ async def status():
 
 
 @app.get("/api/models")
-async def models():
+async def models(x_openrouter_key: str | None = Header(default=None, alias="X-OpenRouter-Key")):
     async with httpx.AsyncClient(timeout=30) as client:
         try:
             response = await client.get(
                 f"{OPENROUTER_URL}/models",
-                headers={"Authorization": f"Bearer {env_key('OPENROUTER_API_KEY')}"},
+                headers={"Authorization": f"Bearer {env_key('OPENROUTER_API_KEY', x_openrouter_key)}"},
             )
             response.raise_for_status()
             return response.json()
@@ -63,7 +65,7 @@ async def models():
 async def chat(body: ChatRequest):
     model = (body.model or os.getenv("OPENROUTER_MODEL") or "openai/gpt-4o-mini").strip()
     headers = {
-        "Authorization": f"Bearer {env_key('OPENROUTER_API_KEY')}",
+        "Authorization": f"Bearer {env_key('OPENROUTER_API_KEY', body.openrouter_api_key)}",
         "Content-Type": "application/json",
         "HTTP-Referer": "http://localhost:8000",
         "X-Title": "Cyn Project",
@@ -99,7 +101,7 @@ async def tts(body: TTSRequest):
             response = await client.post(
                 f"{FISH_URL}/v1/tts",
                 headers={
-                    "Authorization": f"Bearer {env_key('FISH_API_KEY')}",
+                    "Authorization": f"Bearer {env_key('FISH_API_KEY', body.fish_api_key)}",
                     "Content-Type": "application/json",
                     "model": os.getenv("FISH_TTS_MODEL", "s3-pro-free"),
                 },
@@ -115,7 +117,7 @@ async def tts(body: TTSRequest):
 
 
 @app.post("/api/transcribe")
-async def transcribe(audio: UploadFile = File(...)):
+async def transcribe(audio: UploadFile = File(...), x_fish_key: str | None = Header(default=None, alias="X-Fish-Key")):
     raw = await audio.read()
     if not raw:
         raise HTTPException(400, "The recording is empty.")
@@ -126,7 +128,7 @@ async def transcribe(audio: UploadFile = File(...)):
             response = await client.post(
                 f"{FISH_URL}/v1/asr",
                 headers={
-                    "Authorization": f"Bearer {env_key('FISH_API_KEY')}",
+                    "Authorization": f"Bearer {env_key('FISH_API_KEY', x_fish_key)}",
                     "model": os.getenv("FISH_ASR_MODEL", "transcribe-2-pro"),
                 },
                 files={"audio": (audio.filename or "recording.webm", raw, audio.content_type or "application/octet-stream")},
