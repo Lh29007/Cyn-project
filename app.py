@@ -21,6 +21,7 @@ app = FastAPI(title="Cyn Project", version="0.1.0")
 class ChatRequest(BaseModel):
     messages: list[dict[str, Any]] = Field(min_length=1)
     model: str | None = None
+    temperature: float = Field(default=0.8, ge=0.0, le=2.0)
 
 
 class TTSRequest(BaseModel):
@@ -72,7 +73,7 @@ async def chat(body: ChatRequest):
             response = await client.post(
                 f"{OPENROUTER_URL}/chat/completions",
                 headers=headers,
-                json={"model": model, "messages": body.messages, "temperature": 0.8},
+                json={"model": model, "messages": body.messages, "temperature": body.temperature},
             )
             if response.is_error:
                 raise HTTPException(response.status_code, response.text[:1000])
