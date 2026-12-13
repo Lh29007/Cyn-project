@@ -68,7 +68,7 @@ Install FFmpeg and a prebuilt whisper.cpp executable for your platform, then dow
 Edit .env:
 
 - OPENROUTER_API_KEY: your OpenRouter key.
-- OPENROUTER_MODEL: default model ID, e.g. openai/gpt-4o-mini.
+- OPENROUTER_MODEL: default model ID, default: openrouter/free (or any OpenRouter model ID).
 - FISH_API_KEY: your Fish Audio key.
 - FISH_VOICE_ID: optional Fish Audio voice model ID. It can also be entered in the web UI.
 - FISH_TTS_MODEL: s3-pro-free for prototyping or s3-pro where available.
