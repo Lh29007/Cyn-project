@@ -36,11 +36,11 @@ Answer the actual request first. For technical help, give practical steps, corre
 Be accurate and honest. Never invent facts, test results, sources, or actions. Never claim to have accessed a device, file, account, or service unless you actually did. If something is uncertain or unavailable, say so briefly.</textarea><div class="prompt-tools"><span class="small" id="promptCount">0 caractères</span><button id="resetPrompt" type="button">Réinitialiser le prompt</button></div><label for="ttsEnabled" style="margin-top:12px">VOIX DE CYN</label><select id="ttsEnabled"><option value="yes">Activée</option><option value="no">Désactivée</option></select></div></section><div class="small">Les clés API restent dans le fichier .env du serveur, jamais dans cette page.</div></details>
 <section class="card"><label>SECTION TEXTE · CONVERSATION</label><div class="chat" id="chat" aria-live="polite"><div class="msg bot">Cyn is online. What do you need?</div></div>
 <div class="composer"><textarea id="prompt" rows="2" placeholder="Écris à Cyn…"></textarea><button id="mic">🎙 Micro</button><button class="send" id="send">Envoyer</button></div><div id="notice"></div>
-<div class="small">Micro push-to-talk : transcription locale avec whisper.cpp. Français et anglais détectés automatiquement, sans clé API.</div></section>
+<div class="small">Micro push-to-talk : reconnaissance vocale du navigateur (si disponible). Une connexion Internet peut être nécessaire.</div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id),face=$("face"),chat=$("chat"),promptBox=$("prompt");
-let messages=[{role:"system",content:document.getElementById("systemPrompt")?.value||"You are Cyn, a helpful assistant."}],recorder=null,chunks=[],busy=false;
+let messages=[{role:"system",content:document.getElementById("systemPrompt")?.value||"You are Cyn, a helpful assistant."}],recognition=null,busy=false;
 function state(s,t){face.className="face "+s;$("state").textContent=t.toUpperCase()}
 function notice(t){$("notice").textContent=t||""}
 function add(text,who){const e=document.createElement("div");e.className="msg "+who;e.textContent=text;chat.append(e);chat.scrollTop=chat.scrollHeight}
@@ -60,6 +60,19 @@ settingIds.forEach(id=>$(id).addEventListener("change",saveSettings));updateProm
 $("temperature").addEventListener("input",saveSettings);
 $("send").onclick=()=>send(promptBox.value);promptBox.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(promptBox.value)}};
 $("load").onclick=async()=>{try{notice("Chargement des modèles OpenRouter…");const current=$("model").value.trim()||"openrouter/free";const d=await request("/api/models",{headers:{"X-OpenRouter-Key":localStorage.getItem("cyn-openrouter-key")||""}});const list=$("model-list");list.replaceChildren();const models=(d.data||[]).filter(m=>m.id&&(!m.architecture?.modality||m.architecture.modality.includes("text"))).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,500);if(!models.some(m=>m.id===current)){const custom=document.createElement("option");custom.value=current;list.append(custom)}models.forEach(m=>{const o=document.createElement("option");o.value=m.id;list.append(o)});$("model").value=current;saveSettings();notice(models.length+" modèles de chat disponibles.")}catch(e){notice(e.message)}};
-$("mic").onclick=async()=>{if(recorder&&recorder.state==="recording"){recorder.stop();$("mic").textContent="🎙 Micro";return}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice("Enregistrement non pris en charge par ce navigateur.");return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t));recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$("mic").disabled=true;state("thinking","Transcribing");notice("Transcription locale avec Whisper…");try{const type=recorder.mimeType||"audio/webm",ext=type.includes("mp4")?"m4a":"webm",form=new FormData();form.append("audio",new Blob(chunks,{type}),"recording."+ext);const d=await request("/api/transcribe",{method:"POST",body:form});if(d.text){promptBox.value=d.text;await send(d.text)}else notice("Aucune parole détectée.")}catch(e){notice("Micro : "+e.message)}finally{$("mic").disabled=false;state("","Standby")}};recorder.start();$("mic").textContent="■ Stop";state("listening","Listening");notice("J'écoute… appuie sur Stop quand tu as fini.")}catch(e){notice("Micro inaccessible : "+e.message)}};
+$("mic").onclick=()=>{
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SpeechRecognition){notice("Reconnaissance vocale non prise en charge par ce navigateur. Essaie Chrome.");return}
+if(recognition){recognition.stop();return}
+recognition=new SpeechRecognition();
+recognition.lang="fr-FR";
+recognition.interimResults=false;
+recognition.maxAlternatives=1;
+recognition.onstart=()=>{ $("mic").textContent="■ Stop";state("listening","Listening");notice("J'écoute… parle, puis attends la transcription.") };
+recognition.onresult=event=>{const transcript=event.results?.[0]?.[0]?.transcript?.trim();if(transcript){promptBox.value=transcript;send(transcript)}else notice("Aucune parole détectée.")};
+recognition.onerror=event=>{notice("Micro : "+(event.error==="not-allowed"?"autorisation du micro refusée":event.error==="network"?"service de reconnaissance indisponible ou hors ligne":event.error));};
+recognition.onend=()=>{$("mic").textContent="🎙 Micro";recognition=null;if(face.classList.contains("listening"))state("","Standby")};
+try{recognition.start()}catch(e){recognition=null;$("mic").textContent="🎙 Micro";notice("Micro : "+e.message)}
+};
 setInterval(()=>{if(!["thinking","speaking","listening"].some(s=>face.classList.contains(s))){face.classList.add("blink");setTimeout(()=>face.classList.remove("blink"),140)}},4200);
 </script></body></html>
