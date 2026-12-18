@@ -35,7 +35,7 @@ nano .env
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000 in the Android browser. Keep the server running in Termux. Grant microphone permission to the browser if you use voice input. The microphone uses the browser's built-in speech recognition when available, not a local Whisper model.
+Open http://127.0.0.1:8000 in the Android browser. Keep the server running in Termux. Grant microphone permission to the browser if you use voice input. The microphone uses the browser's built-in speech recognition when available, not a local speech-recognition engine.
 
 ## Install on Windows (PowerShell)
 
